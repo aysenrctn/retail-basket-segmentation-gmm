@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Kod çalıştırılınca yeniden üretilen çıktılar (grafik, tablo, rapor, sunum)
+outputs/
+data/processed/
+
+# Proje dışı / kopya dosyalar
+/retail_store_sales.csv
+*.pdf
+~$*
+
+# Editör / araç ayarları
+.vscode/
+.idea/
+.claude/
