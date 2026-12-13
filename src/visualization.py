@@ -211,9 +211,15 @@ def plot_heatmap(mat, title, name, section=SECTION, vmin=-1, vmax=1, cmap=None, 
     for i in range(mat.shape[0]):
         for j in range(mat.shape[1]):
             v = mat.values[i, j]
-            strong = abs(v - (vmin + vmax) / 2) > (vmax - vmin) * 0.3
+            # Yazı rengi hücrenin gerçek zemin rengine göre seçilir: koyu zeminde beyaz,
+            # açık zeminde siyah. (Orta noktaya uzaklık kuralı yalnızca -1..+1 iki tonlu
+            # ölçekte doğruydu; 0..1 tek tonlu ölçekte açık hücrelere beyaz yazı basıyordu.)
+            lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+                   for c in im.cmap(im.norm(v))[:3]]                  # sRGB -> doğrusal
+            lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]  # göreli parlaklık
+            dark = lum < 0.179                                          # beyazın kontrastı daha yüksek
             ax.text(j, i, format(v, fmt), ha="center", va="center", fontsize=8,
-                    color="white" if strong else "#191919")
+                    color="white" if dark else "#191919")
     ax.set_title(title)
     ax.grid(False)
     fig.colorbar(im, ax=ax, fraction=0.046)
