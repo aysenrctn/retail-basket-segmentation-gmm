@@ -1,4 +1,4 @@
-# Retail Basket and Customer Segmentation — Gaussian Mixture Model
+﻿# Retail Basket and Customer Segmentation — Gaussian Mixture Model
 
 **Course:** Data Mining (2026–2027 Fall) · **Problem type:** Clustering · **Algorithm:** Gaussian Mixture Model (GMM)
 
@@ -30,9 +30,9 @@ Each module writes:
 
 **Overall summary of results:** `outputs/reports/00_SONUC_OZETI.md`
 
-**Presentation (45 slides, Turkish):** `outputs/sunum/Perakende_Sepet_Segmentasyonu_GMM.pptx`, regenerated from the tables with `python main.py --stage presentation`.
+**Presentation (42 slides, Turkish):** `outputs/sunum/Perakende_Sepet_Segmentasyonu_GMM.pptx`, regenerated from the tables with `python main.py --stage presentation`.
 
-**Presentation (45 slides, English):** `outputs/sunum/Retail_Basket_Segmentation_GMM_EN.pptx`, a one-to-one translation of the Turkish deck (text, tables and chart labels). Generated with `python main.py --stage presentation_en` (~5 min; not part of the full run). Translation dictionaries are in `src/i18n/`, English charts in `outputs/figures_en/`. The Turkish outputs are not modified.
+**Presentation (42 slides, English):** `outputs/sunum/Retail_Basket_Segmentation_GMM_EN.pptx`, a one-to-one translation of the Turkish deck (text, tables and chart labels). Generated with `python main.py --stage presentation_en` (~5 min; not part of the full run). Translation dictionaries are in `src/i18n/`, English charts in `outputs/figures_en/`. The Turkish outputs are not modified.
 
 ## 2. Roadmap and mapping to the assignment
 
