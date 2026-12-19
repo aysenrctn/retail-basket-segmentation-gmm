@@ -1,4 +1,4 @@
-﻿# Retail Basket and Customer Segmentation — Gaussian Mixture Model
+# Retail Basket and Customer Segmentation — Gaussian Mixture Model
 
 **Course:** Data Mining (2026–2027 Fall) · **Problem type:** Clustering · **Algorithm:** Gaussian Mixture Model (GMM)
 
