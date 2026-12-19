@@ -41,6 +41,9 @@ OUT_DIR = C.OUT / "sunum"
 OUT_FILE = OUT_DIR / "Perakende_Sepet_Segmentasyonu_GMM.pptx"
 FIG = C.FIG_DIR
 TAB = C.TAB_DIR
+# Her slaytın hangi duyuru maddesini karşıladığı D.slide(..., tag) ile kodda kayıtlı kalır;
+# True yapılırsa sağ üstteki "Duyuru 11.x" etiketleri ve yol haritasındaki madde numaraları geri gelir.
+SHOW_TAGS = False
 
 # --------------------------------------------------------------------------
 # Tasarım sistemi
@@ -466,7 +469,7 @@ class Deck:
         if title:
             text(s, 0.6, 0.6, 10.25, 0.8, title, size=26, color=INK, bold=True, font=HEAD, name="baslik",
                  anchor="t", line=0.95)
-        if tag:
+        if tag and SHOW_TAGS:
             pill = box(s, 11.0, 0.3, 1.73, 0.34, fill=SOFT, radius=0.5, name="duyuru_etiketi")
             label_in(pill, tag, size=10, color=MUTED, bold=True)
         text(s, 0.6, 7.05, 9, 0.3, FOOTER, size=10, color=MUTED, name="altbilgi")
@@ -616,9 +619,7 @@ def build():
     scl = T("09_experiments", "compare_scalers")
     tb_ = T("09_experiments", "compare_transform_binning")
     fs = T("09_experiments", "compare_feature_selection")
-    red = T("09_experiments", "reduction_training")
     boot = T("09_experiments", "bootstrap_stability", index_col=0)
-    cov = T("09_experiments", "covariance_types")
     dq = T("10_summary", "data_quality_before_after", index_col=0)
     desc = T("01_statistics", "descriptive_stats", index_col=0)
     kw = T("01_statistics", "kruskal_wallis_target", index_col=0)
@@ -729,7 +730,8 @@ def build():
         circle(s, xx + 0.15, yy + 0.15, 0.5, str(i + 1), fill=col, size=15)
         text(s, xx + 0.15, yy + 0.75, cw - 0.3, 0.55, nm, size=15, bold=True, line=0.95)
         text(s, xx + 0.15, yy + 1.3, cw - 0.3, 0.3, fl, size=10, color=MUTED, font=MONO)
-        text(s, xx + 0.8, yy + 0.24, cw - 0.95, 0.3, f"Duyuru {ref}", size=11, color=MUTED, align="r")
+        if SHOW_TAGS:
+            text(s, xx + 0.8, yy + 0.24, cw - 0.95, 0.3, f"Duyuru {ref}", size=11, color=MUTED, align="r")
     code(s, 0.6, 5.85, 7.0, 0.95, ["python main.py                      # tüm hat (~5 dk)",
                                    "python main.py --stage experiments  # tek modül"], size=13)
     text(s, 7.9, 5.9, 4.85, 0.9, [f"**{n_figs}** grafik · **{n_tabs}** tablo · **10** yorumlu rapor",
@@ -749,8 +751,9 @@ def build():
               raw[raw.price.isna() & raw.item.isna()].index[0],
               raw[raw.quantity.isna() & raw.item.isna()].index[0],
               raw[raw.discount.isna() & raw.notna().drop(columns="discount").all(axis=1)].index[0]]
-    cols = ["customer_id", "category", "item", "price", "quantity", "total_spent", "payment_method", "location", "date", "discount"]
-    hdr = ["Customer", "Category", "Item", "Price", "Qty", "Total", "Payment", "Location", "Date", "Discount"]
+    cols = [C.ID_COL, "customer_id", "category", "item", "price", "quantity", "total_spent", "payment_method", "location",
+            "date", "discount"]                                  # 11 kolonun hepsi (üstteki "11 özellik" ile aynı)
+    hdr = ["Transaction ID", "Customer", "Category", "Item", "Price", "Qty", "Total", "Payment", "Location", "Date", "Discount"]
     rows, fills = [hdr], {}
     for i, ix in enumerate(ex_idx, start=1):
         r = []
@@ -767,8 +770,8 @@ def build():
                 r.append(str(v))
         rows.append(r)
     text(s, 0.6, 3.25, 12, 0.35, "Ham veriden 4 örnek kayıt (turuncu = eksik hücre)", size=14, bold=True)
-    table(s, 0.6, 3.65, 12.13, rows, [1.0, 1.55, 1.25, 0.65, 0.55, 0.7, 1.2, 0.85, 1.05, 0.85], row_h=0.42,
-          size=12, fills=fills, colors={k: BAD for k in fills})
+    table(s, 0.6, 3.65, 12.13, rows, [1.25, 0.95, 1.05, 1.12, 0.62, 0.64, 0.62, 1.18, 0.82, 1.05, 0.8], row_h=0.42,
+          size=11, fills=fills, colors={k: BAD for k in fills})
     text(s, 0.6, 5.95, 12.13, 0.75, ["**Kaynak:** kaggle.com/datasets/ahmedmohamed2003/retail-store-sales-dirty-for-data-cleaning",
                                      "Veri seti temizlik pratiği için kirli yayımlanmıştır; projede veriye **yapay hata eklenmemiştir**."],
          size=13, color=MUTED, accent=INK, after=4)
@@ -894,19 +897,18 @@ def build():
     # ---------------------------------------------------------------- 12. Temel görselleştirme
     s = D.slide("Veri görselleştirme · 1", "Temel grafikler: dağılım, ilişki ve zaman", "Duyuru 11.6")
     # Geniş grafikler solda üst üste, kare scatter matrix sağda büyük: her grafik alanını en iyi kullanır
+    # (Q-Q grafiği çıkarıldı: normal olmama slayt 11'de testlerle gösteriliyor)
     wide = [(FIG / "02_visualization" / "boxplots.png", "Boxplot",
              "X: özellik · Y: değer. Kutu = Q1–Q3, çizgi = medyan.", "tutarda 60 üst aykırı (hepsi 410)."),
-            (FIG / "02_visualization" / "qq_plots.png", "Q-Q grafiği",
-             "X: teorik normal kantil · Y: gözlenen değer.", "uçlar düz çizgiden sapıyor → normal değil."),
             (FIG / "02_visualization" / "monthly_revenue.png", "Aylık ciro",
              "X: ay · Y: aylık toplam ciro.", "belirgin trend yok; Ocak 2025 yalnızca 18 gün.")]
     for i, (p, h, how, res_) in enumerate(wide):
-        yy = 1.42 + i * 1.62
-        box(s, 0.6, yy, 8.0, 1.52, fill=WHITE, line=LINE)
-        pic(s, p, 0.66, yy + 0.05, 4.95, 1.42)
-        text(s, 5.75, yy + 0.1, 2.75, 0.32, h, size=15, bold=True)
-        text(s, 5.75, yy + 0.45, 2.75, 1.05, [how, f"**Sonuç:** {res_}"], size=11, color=INK, accent=GOOD,
-             after=2, line=0.95)
+        yy = 1.42 + i * 2.43
+        box(s, 0.6, yy, 8.0, 2.33, fill=WHITE, line=LINE)
+        pic(s, p, 0.66, yy + 0.06, 5.55, 2.21)
+        text(s, 6.3, yy + 0.25, 2.2, 0.32, h, size=15, bold=True)
+        text(s, 6.3, yy + 0.62, 2.2, 1.6, [how, f"**Sonuç:** {res_}"], size=11, color=INK, accent=GOOD,
+             after=3, line=0.95)
     box(s, 8.8, 1.42, 3.93, 4.76, fill=WHITE, line=LINE)
     pic(s, FIG / "02_visualization" / "scatter_matrix.png", 8.88, 1.47, 3.77, 3.6)
     text(s, 8.95, 5.08, 3.65, 0.3, "Scatter matrix", size=15, bold=True)
@@ -945,26 +947,21 @@ def build():
               ("Vektör / sıralı / karma", ["Kosinüs (ham + merkezlenmiş)", "Sıralı (z-dönüşümü)", "Gower (karma + eksik)"], GOLD)]
     yy = 1.6
     for h, lst, col in groups:
-        text(s, 0.6, yy, 4.6, 0.3, h, size=14, bold=True, color=NAVY)
+        text(s, 0.6, yy, 3.7, 0.3, h, size=14, bold=True, color=NAVY)
         yy += 0.34
         for itm in lst:
-            b = box(s, 0.6, yy, 4.6, 0.3, fill=SOFT, radius=0.3)
+            b = box(s, 0.6, yy, 3.7, 0.3, fill=SOFT, radius=0.3)
             circle(s, 0.7, yy + 0.06, 0.18, "", fill=col)
-            text(s, 1.05, yy + 0.01, 4.0, 0.28, itm, size=12, anchor="m")
+            text(s, 1.05, yy + 0.01, 3.15, 0.28, itm, size=12, anchor="m")
             yy += 0.34
         yy += 0.1
-    pic(s, FIG / "04_similarity" / "numeric_distance_matrices.png", 5.5, 1.5, 7.25, 2.2)
-    text(s, 5.5, 3.7, 7.25, 0.3, "Aynı 8 sepet için 4 uzaklık matrisi: satır/sütun = kayıt, renk ve değer = uzaklık (koyu = uzak)",
-         size=11, color=MUTED)
-    verdict(s, 5.5, 4.0, 7.25, 0.62, f"En benzer çift **{eu_near[1]} – {eu_near[2]}** (Öklid {eu_near[0]:.2f})"
-            + (", dört ölçüde de aynı" if near_same else "") + f"; en uzak **{eu_far[1]} – {eu_far[2]}** ({eu_far[0]:.2f}).", size=12)
-    code(s, 5.5, 4.75, 7.25, 2.1, [
-        "def minkowski_matrix(X, p):",
-        "    # d(i,j) = ( Σ |x_if − x_jf|^p )^(1/p)",
-        "    diff = np.abs(X[:, None, :] - X[None, :, :])",
-        "    if np.isinf(p):            # Supremum: en büyük fark",
-        "        return diff.max(axis=2)",
-        "    return (diff ** p).sum(axis=2) ** (1 / p)"], title="src/similarity.py", size=13)
+    # Kod kutusu çıkarıldı (kod, kaynak kod slaytında): matrisler büyütüldü, okuma kartı eklendi
+    pic(s, FIG / "04_similarity" / "numeric_distance_matrices.png", 4.6, 1.55, 8.15, 2.6)
+    guide(s, 4.6, 4.3, 8.15, 1.3, [("Satır / sütun", "aynı 8 örnek sepet (x1 … x8)"),
+                                   ("Renk ve değer", "iki sepet arasındaki uzaklık (koyu = uzak)"),
+                                   ("p'nin etkisi", "p büyüdükçe en büyük fark baskınlaşır; Supremum (p = ∞) yalnızca en büyük farka bakar")])
+    verdict(s, 4.6, 5.85, 8.15, 0.7, f"En benzer çift **{eu_near[1]} – {eu_near[2]}** (Öklid {eu_near[0]:.2f})"
+            + (", dört ölçüde de aynı" if near_same else "") + f"; en uzak **{eu_far[1]} – {eu_far[2]}** ({eu_far[0]:.2f}).", size=13)
 
     # ---------------------------------------------------------------- 15. Ölçeklemenin etkisi
     s = D.slide("Benzerlik ve uzaklık ölçümleri · 2", "Ölçeksiz veride uzaklığın %98'ini tarih belirliyor", "Duyuru 11.7")
@@ -1138,7 +1135,8 @@ def build():
         nm = re.sub(r"^\d+\.\s*", "", r[0])
         circle(s, xx + 0.12, yy + 0.12, 0.42, str(i), fill=BLUE if changed else GRAY, size=12)
         text(s, xx + 0.65, yy + 0.12, 2.15, 0.45, nm, size=13, bold=True, line=0.92)
-        text(s, xx + 0.15, yy + 0.6, 2.65, 0.3, r[1], size=10, color=MUTED, line=0.9)
+        how = "star schema join · 0 çelişki" if "bütünleştirme" in nm.lower() else r[1]  # bütünleştirmenin özeti burada
+        text(s, xx + 0.15, yy + 0.6, 2.65, 0.3, how, size=10, color=MUTED, line=0.9)
         text(s, xx + 0.15, yy + 0.92, 2.65, 0.3, f"{tr(r[2])} kayıt · {r[3]} kolon · {tr(r[4])} eksik", size=11, color=INK)
     text(s, 0.6, 5.85, 12.13, 0.3, "Deney II modeline giden sklearn Pipeline (her adım yalnızca eğitimde fit edilir):", size=13, bold=True)
     flow = ["AmountPrice\nRepairer", "Catalog\nImputer", "Discount\nImputer", "Feature\nGenerator", "Özellik seçimi\n+ StandardScaler", "Gaussian\nMixture"]
@@ -1260,23 +1258,6 @@ def build():
     stat(s, 8.65, 4.85, 4.1, 2.0, "0", f"eksik hücre · {tr(int(a[0]) - miss_after_item)} değer hesapla geri kazanıldı",
          color=GOOD, vsize=48, lsize=13)
 
-    # ---------------------------------------------------------------- 25. Bütünleştirme
-    s = D.slide("Veri bütünleştirme", "Yıldız şema: ürün kataloğu ve takvim ile 11 → 24 özellik", "Duyuru 11.10")
-    b = box(s, 4.85, 2.3, 3.6, 2.2, fill=NAVY)
-    label_in(b, ["fact_transactions", f"{tr(n_model)} işlem", "customer · item · date · price · quantity · total"], size=17)
-    b = box(s, 0.6, 1.9, 3.5, 3.0, fill=SOFT, line=BLUE)
-    label_in(b, ["dim_product_catalog", "200 ürün", "item · category · item_no", "department · price"], size=16, color=INK)
-    b = box(s, 9.2, 1.9, 3.55, 3.0, fill=SOFT, line=BLUE)
-    label_in(b, ["dim_calendar", "1.114 gün", "date · year · quarter · month", "dayofweek · is_weekend"], size=16, color=INK)
-    arrow(s, 4.83, 3.4, 4.12, 3.4, color=BLUE, width=2)
-    arrow(s, 8.47, 3.4, 9.18, 3.4, color=BLUE, width=2)
-    text(s, 4.12, 3.05, 0.71, 0.3, "item", size=12, color=BLUE, align="c", bold=True)
-    text(s, 8.47, 3.05, 0.71, 0.3, "date", size=12, color=BLUE, align="c", bold=True)
-    mem0, mem1 = audit["bellek (MB)"].iloc[0], audit["bellek (MB)"].iloc[-1]
-    for i, (v, l) in enumerate([("0", "çelişki: fiyat, kategori, ürün kodu"), ("11 → 24", "özellik (bütünleştirme + özellik üretme)"),
-                                (f"{mem0:.2f} → {mem1:.2f} MB", "bellek (kategori / int8 tipleri, kayıpsız)")]):
-        stat(s, 0.6 + i * 4.1, 5.25, 3.9, 1.55, v, l, color=BLUE, vsize=26)
-
     # ---------------------------------------------------------------- 26. Aykırı değerler
     s = D.slide("Aykırı değer analizi", "Aykırı değerler gerçek: hepsi 41 × 10 = 410 tutarlı sepet", "Duyuru 11.11")
     meth = ["IQR:total_spent", "Z:total_spent", "ModZ:total_spent", "DBSCAN", "KMeans-uzaklık (%1)", "LOF (%1)"]
@@ -1339,20 +1320,12 @@ def build():
     for k in ["Tüm özellikler (seçim yok)", "Filtre (alakasızlık + fazlalık)", "İleri seçim (forward)", "Geri eleme (backward)", "Deney II seçimi"]:
         rows.append([k.replace(" (seçim yok)", "").replace(" (alakasızlık + fazlalık)", ""), str(int(fsv.loc[k, "boyut"])),
                      f"{fsv.loc[k, 'Silhouette (test)']:.3f}"])
-    table(s, 5.25, 1.55, 3.95, rows, [2.2, 0.75, 1.0], row_h=0.48, size=12, align=["l", "r", "r"],
+    # Sağdaki "Veri indirgeme (Modül 8)" sütunu çıkarıldı: tablo bu alana genişledi
+    table(s, 5.4, 1.55, 7.35, rows, [4.35, 1.3, 1.7], row_h=0.56, size=14, align=["l", "r", "r"],
           fills={(5, 0): "E6F0FC", (5, 1): "E6F0FC", (5, 2): "E6F0FC"})
-    text(s, 5.25, 4.6, 3.95, 0.9, "Daha çok özellik ≠ daha iyi: bağlam özellikleri eklendikçe silhouette negatife düşüyor.",
-         size=12, color=MUTED)
-    rd = red.set_index("yöntem")
-    text(s, 9.55, 1.55, 3.2, 0.35, "Veri indirgeme (Modül 8)", size=15, bold=True)
-    text(s, 9.55, 2.0, 3.2, 3.0, ["Örnekleme: SRSWOR, SRSWR, tabakalı, küme",
-                                  "Veri küpü: roll-up / drill-down",
-                                  "Histogram ve kümeleme tabanlı indirgeme",
-                                  "Regresyon ve log-lineer model",
-                                  "Haar dalgacık dönüşümü (DWT, elle)",
-                                  "Kayıpsız sıkıştırma"], size=13, bullet=True, after=4)
-    stat(s, 9.55, 5.2, 3.2, 1.65, f"{rd.loc['Tabakalı (kategori) %25', 'Silhouette (test)']:.3f}",
-         f"%25 tabakalı örnekle eğitim (tüm veri: {rd.iloc[0]['Silhouette (test)']:.3f})", color=BLUE, vsize=26, lsize=12)
+    guide(s, 5.4, 5.2, 7.35, 1.65, [("Sonuç", "daha çok özellik ≠ daha iyi: bağlam özellikleri eklendikçe silhouette "
+                                              f"negatife düşüyor; Deney II'nin {int(fsv.loc['Deney II seçimi', 'boyut'])} özelliği ileri seçimle "
+                                              f"({int(fsv.loc['İleri seçim (forward)', 'boyut'])} özellik) aynı sonucu veriyor")])
 
     # ---------------------------------------------------------------- 30. Ablasyon
     s = D.slide("Her yöntemin model üzerindeki etkisi", "Kümülatif ablasyon: asıl sıçrama özellik seçiminde", "Duyuru 11.11")
@@ -1490,7 +1463,7 @@ def build():
          size=12, color=MUTED)
 
     # ---------------------------------------------------------------- 37. Ek deneyler 1: K
-    s = D.slide("Gerçekleştirilen ek deneyler · 1", "K = 4: BIC dirseği ve en yüksek silhouette",
+    s = D.slide("Gerçekleştirilen ek deneyler", "K = 4: BIC dirseği ve en yüksek silhouette",
                 "Duyuru 11.14")
     kk = ksel.copy()
     chart_line(s, 0.6, 1.5, 6.0, 3.9, kk["K"].astype(str), kk["BIC"].values, "BIC", color=TH[1][0], hcolor=TH[1][1],
@@ -1498,60 +1471,15 @@ def build():
     k2 = kk.dropna(subset=["Silhouette (doğrulama)"])
     chart_line(s, 6.75, 1.5, 6.0, 3.9, k2["K"].astype(str), k2["Silhouette (doğrulama)"].values, "Silhouette", color=TH[0][0], hcolor=TH[0][1],
                cat_title="Segment sayısı (K)", val_title="Silhouette (doğrulama)", fmt="0.000", highlight=2, vmin=0.3, vmax=0.43)
-    guide(s, 0.6, 5.5, 6.0, 1.35, [("Sonuç", "BIC K arttıkça düşmeye devam ediyor ama K = 4'ten sonra kazanç küçülüyor (dirsek)")])
+    guide(s, 0.6, 5.5, 6.0, 1.35, [("Sonuç", "BIC K arttıkça düşmeye devam ediyor ama K = 4'ten sonra kazanç küçülüyor (dirsek)")],
+          fit=False)
     guide(s, 6.75, 5.5, 6.0, 1.35, [("Sonuç", f"doğrulama silhouette'i K = 4'te en yüksek ({k2['Silhouette (doğrulama)'].max():.3f}); "
-                                              "kovaryans tipi denemesinde full ≈ tied > diag")])
-
-    # ---------------------------------------------------------------- 38. Ek deneyler 2
-    s = D.slide("Gerçekleştirilen ek deneyler · 2", "Stabilite, örnekleme ve müşteri düzeyi segmentasyon", "Duyuru 11.14")
-    cards = [("Bootstrap stabilitesi", f"{boot.loc['Deney I', 'ortalama ARI']:.2f} → {boot.loc['Deney II', 'ortalama ARI']:.2f}",
-              f"ortalama ARI (std {boot.loc['Deney I', 'std']:.2f} → {boot.loc['Deney II', 'std']:.2f}). Farklı örneklerle eğitilen "
-              "Deney II modelleri neredeyse aynı segmentleri buluyor."),
-             ("Örneklemle eğitim", f"{rd.loc['Tabakalı (kategori) %25', 'ARI (tüm veri modeliyle)']:.2f} ARI",
-              f"verinin %25'i (tabakalı) ile tüm veri modeliyle aynı segmentler; 100 k-means prototipiyle ARI yalnız {rd.iloc[-1]['ARI (tüm veri modeliyle)']:.2f} (prototip, yoğunluk bilgisi taşımaz)."),
-             ("Müşteri segmentasyonu", "K = 2",
-              "25 müşteri, RFM + segment payları → PCA (2B) → GMM. BIC K = 2 seçti ama ikinci grup tek müşteri (CUST_24): segment değil, aykırı değer."),
-             ("Kovaryans tipi", f"{cov.set_index('deney').loc['full'].iloc[1]:.3f}",
-              f"full kovaryans doğrulama silhouette'i; diag {cov.set_index('deney').loc['diag'].iloc[1]:.3f}. Eğik elips şekli gerekli.")]
-    for i, (h, v, d_) in enumerate(cards):
-        r, c = divmod(i, 2)
-        xx, yy = 0.6 + c * 6.15, 1.55 + r * 2.7
-        box(s, xx, yy, 5.95, 2.5, fill=SOFT)
-        text(s, xx + 0.25, yy + 0.18, 5.45, 0.35, h, size=16, bold=True)
-        text(s, xx + 0.25, yy + 0.6, 5.45, 0.65, v, size=30, bold=True, color=BLUE)
-        text(s, xx + 0.25, yy + 1.35, 5.45, 1.05, d_, size=13, color=INK, line=0.98)
-
-    # ---------------------------------------------------------------- 39. Kaynak kod 1
-    s = D.slide("Kaynak kodlarının önemli bölümleri · 1", "Kod yapısı: her modül tek başına çalışır", "Duyuru 11.15")
-    code(s, 0.6, 1.5, 5.6, 5.35, [
-        "data mining/",
-        "├─ main.py               # tüm hattı çalıştırır",
-        "├─ requirements.txt",
-        "├─ data/raw/             # orijinal CSV",
-        "├─ data/processed/       # temiz veri + split",
-        "├─ src/",
-        "│  ├─ config.py          # yollar, GMM parametreleri",
-        "│  ├─ preprocessing.py   # sklearn transformer'lar",
-        "│  ├─ modeling.py        # split, pipeline, ölçütler",
-        "│  ├─ experiments.py     # Deney I, II, ek deneyler",
-        "│  └─ ... 8 analiz modülü",
-        "└─ outputs/              # grafik, tablo, rapor"], title="proje yapısı", size=12)
-    libs = [("pandas", "veri okuma, temizlik, gruplama"), ("numpy", "uzaklık formülleri, matris işlemleri"),
-            ("scipy", "istatistiksel testler (Shapiro, Kruskal, ki-kare)"),
-            ("scikit-learn", "GaussianMixture, Pipeline, ölçekleyiciler, ölçütler"),
-            ("matplotlib", "tüm grafikler (ileri görseller dahil)"), ("python-pptx", "bu sunum (sayılar tablolardan okunur)")]
-    text(s, 6.55, 1.55, 6.2, 0.35, "Kullanılan kütüphaneler ve görevleri", size=16, bold=True)
-    for i, (lib, d_) in enumerate(libs):
-        yy = 2.05 + i * 0.6
-        b = box(s, 6.55, yy, 1.75, 0.46, fill=NAVY, radius=0.3)
-        label_in(b, lib, size=12, font=MONO)
-        text(s, 8.5, yy + 0.08, 4.25, 0.35, d_, size=13)
-    box(s, 6.55, 5.75, 6.2, 1.1, fill=SOFT)
-    text(s, 6.75, 5.85, 5.8, 0.9, ["**Tasarım ilkesi:** her ön işleme adımı fit / transform ayrımı olan bir sklearn transformer'dır; "
-                                   "böylece test verisinden hiçbir bilgi öğrenilmez."], size=13, color=INK, accent=NAVY)
-
-    # ---------------------------------------------------------------- 40. Kaynak kod 2
-    s = D.slide("Kaynak kodlarının önemli bölümleri · 2", "Deney II hattı ve değerlendirme", "Duyuru 11.15")
+                                              "kovaryans tipi denemesinde full ≈ tied > diag"),
+                                    ("Stabilite", f"bootstrap ortalama ARI {boot.loc['Deney I', 'ortalama ARI']:.2f} → "
+                                                  f"{boot.loc['Deney II', 'ortalama ARI']:.2f}: Deney II farklı örneklerde de aynı segmentleri buluyor")],
+          fit=False)
+    # ---------------------------------------------------------------- Kaynak kod
+    s = D.slide("Kaynak kodlarının önemli bölümleri", "Deney II hattı ve değerlendirme", "Duyuru 11.15")
     code(s, 0.6, 1.5, 6.3, 5.35, [
         "def build_exp2(config=None):",
         "    steps = [",
@@ -1574,10 +1502,12 @@ def build():
         "davies_bouldin_score(Z, labels)",
         "calinski_harabasz_score(Z, labels)",
         "eta_squared(test.total_spent, labels)"], title="src/modeling.py · evaluate()", size=12)
-    box(s, 7.15, 5.0, 5.6, 1.85, fill=SOFT)
-    text(s, 7.35, 5.12, 5.2, 1.65, ["Deney I aynı fonksiyonla değerlendirilir; tek fark hattın başı:",
-                                    "**Pipeline([MinimalEncoder(), GaussianMixture(**GMM_PARAMS)])**"],
-         size=13, color=INK, accent=NAVY, after=6)
+    # Deney I hattı kod kutusunda: düz metinde "**GMM_PARAMS" kalın yazı işareti sanılıyordu
+    code(s, 7.15, 5.0, 5.6, 1.85, [
+        "def build_exp1():   # aynı evaluate()",
+        "    return Pipeline([",
+        "        ('minimal_encoding', MinimalEncoder()),",
+        "        ('gmm', make_gmm())])"], title="src/modeling.py · Deney I", size=12)
 
     # ---------------------------------------------------------------- 41. Sonuçlar
     s = D.slide(dark=True)

@@ -37,6 +37,7 @@ OUT_FILE_EN = C.OUT / "sunum" / "Retail_Basket_Segmentation_GMM_EN.pptx"
 LETTERS = re.compile(r"[A-Za-zÇĞİÖŞÜçğıöşü]")
 PERCENT = re.compile(r"%(\d+(?:\.\d+)?)")
 SECONDS = re.compile(r"[\d.]+s")  # grafikteki süre etiketleri (ör. 2.658s): çeviri gerekmez
+TXN_ID = re.compile(r"TXN_\d+")   # ham verideki işlem kimlikleri (ör. TXN_6867343): çeviri gerekmez
 
 
 class Translator:
@@ -54,7 +55,7 @@ class Translator:
             return s
         if s in self.d:
             return self.d[s]
-        if not LETTERS.search(s) or SECONDS.fullmatch(s):
+        if not LETTERS.search(s) or SECONDS.fullmatch(s) or TXN_ID.fullmatch(s):
             return PERCENT.sub(r"\1%", s)  # yalnız sayı: Türkçe %72 -> İngilizce 72%
         if s not in self.known:
             self.missing.add(s)

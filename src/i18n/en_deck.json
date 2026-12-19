@@ -881,5 +881,19 @@
  "├─ data/raw/             # orijinal CSV": "├─ data/raw/             # original CSV",
  "├─ main.py               # tüm hattı çalıştırır": "├─ main.py               # runs the whole pipeline",
  "├─ requirements.txt": "├─ requirements.txt",
- "├─ src/": "├─ src/"
+ "├─ src/": "├─ src/",
+ "        ('gmm', make_gmm())])": "        ('gmm', make_gmm())])",
+ "        ('minimal_encoding', MinimalEncoder()),": "        ('minimal_encoding', MinimalEncoder()),",
+ "    return Pipeline([": "    return Pipeline([",
+ "**Renk ve değer:** iki sepet arasındaki uzaklık (koyu = uzak)": "**Colour and value:** distance between two baskets (dark = far)",
+ "**Satır / sütun:** aynı 8 örnek sepet (x1 … x8)": "**Row / column:** the same 8 sample baskets (x1 … x8)",
+ "**Sonuç:** daha çok özellik ≠ daha iyi: bağlam özellikleri eklendikçe silhouette negatife düşüyor; Deney II'nin 3 özelliği ileri seçimle (5 özellik) aynı sonucu veriyor": "**Result:** more features ≠ better: adding context features drives silhouette negative; Experiment II's 3 features give the same result as forward selection (5 features)",
+ "**Stabilite:** bootstrap ortalama ARI 0.84 → 0.94: Deney II farklı örneklerde de aynı segmentleri buluyor": "**Stability:** bootstrap mean ARI 0.84 → 0.94: Experiment II finds the same segments across different samples",
+ "**p'nin etkisi:** p büyüdükçe en büyük fark baskınlaşır; Supremum (p = ∞) yalnızca en büyük farka bakar": "**Effect of p:** as p grows the largest difference dominates; Supremum (p = ∞) looks only at the largest difference",
+ "Gerçekleştirilen ek deneyler": "Additional experiments performed",
+ "Kaynak kodlarının önemli bölümleri": "Key parts of the source code",
+ "def build_exp1():   # aynı evaluate()": "def build_exp1():   # same evaluate()",
+ "src/modeling.py · Deney I": "src/modeling.py · Experiment I",
+ "star schema join · 0 çelişki": "star schema join · 0 conflicts",
+ "Transaction ID": "Transaction ID"
 }
